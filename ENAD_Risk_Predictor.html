@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENAD Risk Predictor - Elderly ICU Patients</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #1a365d;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header p {
+            color: #4a5568;
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #3182ce;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            margin: 5px 3px;
+            font-weight: 600;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .card h2 {
+            color: #1a365d;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #3182ce;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 6px;
+            font-size: 0.92em;
+        }
+        
+        .form-group label .desc {
+            font-weight: 400;
+            color: #718096;
+            font-size: 0.85em;
+        }
+        
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+            background: #fafbfc;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3182ce;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(49,130,206,0.15);
+        }
+        
+        .toggle-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .toggle-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .toggle-btn.active {
+            border-color: #3182ce;
+            background: #ebf4ff;
+            color: #2b6cb0;
+        }
+        
+        .toggle-btn:hover { border-color: #3182ce; }
+        
+        .btn-predict {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #3182ce 0%, #2b6cb0 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.15em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(49,130,206,0.35);
+        }
+        
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(49,130,206,0.45);
+        }
+        
+        .btn-predict:active { transform: translateY(0); }
+        
+        .result-section { display: none; }
+        .result-section.active { display: block; }
+        
+        .risk-display {
+            text-align: center;
+            padding: 30px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            transition: all 0.5s;
+        }
+        
+        .risk-display.low {
+            background: linear-gradient(135deg, #c6f6d5 0%, #9ae6b4 100%);
+            border: 2px solid #48bb78;
+        }
+        .risk-display.medium {
+            background: linear-gradient(135deg, #feebc8 0%, #fbd38d 100%);
+            border: 2px solid #ed8936;
+        }
+        .risk-display.high {
+            background: linear-gradient(135deg, #fed7d7 0%, #fc8181 100%);
+            border: 2px solid #e53e3e;
+        }
+        
+        .risk-display .risk-value {
+            font-size: 4em;
+            font-weight: 800;
+            margin: 10px 0;
+        }
+        .risk-display.low .risk-value { color: #276749; }
+        .risk-display.medium .risk-value { color: #975a16; }
+        .risk-display.high .risk-value { color: #9b2c2c; }
+        
+        .risk-display .risk-label {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .risk-display.low .risk-label { color: #276749; }
+        .risk-display.medium .risk-label { color: #975a16; }
+        .risk-display.high .risk-label { color: #9b2c2c; }
+        
+        .gauge-container {
+            width: 100%;
+            height: 40px;
+            background: linear-gradient(90deg, #48bb78 0%, #48bb78 30%, #ed8936 30%, #ed8936 70%, #e53e3e 70%, #e53e3e 100%);
+            border-radius: 20px;
+            position: relative;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        
+        .gauge-marker {
+            position: absolute;
+            top: -5px;
+            width: 4px;
+            height: 50px;
+            background: #1a202c;
+            border-radius: 2px;
+            transition: left 0.8s ease-out;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        
+        .gauge-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8em;
+            color: #4a5568;
+            font-weight: 600;
+        }
+        
+        .shap-chart {
+            margin-top: 20px;
+        }
+        
+        .shap-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .shap-label {
+            width: 130px;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: #2d3748;
+            text-align: right;
+            padding-right: 12px;
+        }
+        
+        .shap-track {
+            flex: 1;
+            height: 28px;
+            background: #edf2f7;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .shap-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: all 0.8s ease-out;
+            position: relative;
+        }
+        
+        .shap-fill.risk { background: linear-gradient(90deg, #fc8181, #e53e3e); }
+        .shap-fill.protect { background: linear-gradient(90deg, #68d391, #48bb78); }
+        
+        .shap-value {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.8em;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        
+        .intervention-box {
+            background: #f7fafc;
+            border-left: 4px solid #3182ce;
+            padding: 18px;
+            border-radius: 0 10px 10px 0;
+            margin-top: 20px;
+        }
+        
+        .intervention-box h3 {
+            color: #2b6cb0;
+            font-size: 1.05em;
+            margin-bottom: 10px;
+        }
+        
+        .intervention-box ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .intervention-box li {
+            padding: 6px 0;
+            color: #4a5568;
+            font-size: 0.92em;
+            padding-left: 24px;
+            position: relative;
+        }
+        
+        .intervention-box li::before {
+            content: "\2713";
+            position: absolute;
+            left: 0;
+            color: #48bb78;
+            font-weight: 700;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: #718096;
+            font-size: 0.85em;
+        }
+        
+        .footer a { color: #3182ce; text-decoration: none; }
+        
+        .reference-info {
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+        
+        .reference-info h4 {
+            color: #975a16;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+        
+        .reference-info p {
+            color: #744210;
+            font-size: 0.85em;
+            line-height: 1.6;
+        }
+        
+        .clear-btn {
+            background: #edf2f7;
+            color: #4a5568;
+            border: 2px solid #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .clear-btn:hover { background: #e2e8f0; }
+        
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .section-tag {
+            background: #edf2f7;
+            color: #4a5568;
+            font-size: 0.75em;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ENAD Risk Predictor</h1>
+            <p>Machine Learning-Based Early Risk Prediction for Enteral Nutrition-Associated Diarrhea in Elderly Critically Ill Patients</p>
+            <div style="margin-top: 12px;">
+                <span class="badge">LASSO Regression</span>
+                <span class="badge">AUC=0.722</span>
+                <span class="badge">9 Predictors</span>
+                <span class="badge">SHAP-Interpretable</span>
+            </div>
+        </div>
+        
+        <div class="main-grid">
+            <!-- Left Panel: Input Form -->
+            <div class="card">
+                <h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3182ce" stroke-width="2">
+                        <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Clinical Parameters
+                </h2>
+                
+                <span class="section-tag">Demographics & Severity</span>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Age <span class="desc">(years)</span></label>
+                        <input type="number" id="Age" min="65" max="100" value="76" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>APACHE II <span class="desc">(score)</span></label>
+                        <input type="number" id="APACHE_II" min="15" max="40" value="22" step="1">
+                    </div>
+                </div>
+                
+                <span class="section-tag">Treatment Factors</span>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Albumin <span class="desc">(g/L)</span></label>
+                        <input type="number" id="Albumin" min="15" max="50" value="32" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Antibiotics <span class="desc">(days)</span></label>
+                        <input type="number" id="ABX_Days" min="0" max="30" value="7" step="1">
+                    </div>
+                </div>
+                
+                <span class="section-tag">Clinical Course</span>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>MV Time <span class="desc">(days)</span></label>
+                        <input type="number" id="MV_Time" min="1" max="30" value="5" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>ICU LOS <span class="desc">(days)</span></label>
+                        <input type="number" id="ICU_LOS" min="1" max="45" value="8" step="1">
+                    </div>
+                </div>
+                
+                <span class="section-tag">EN Parameters</span>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>EN Speed <span class="desc">(ml/h)</span></label>
+                        <select id="EN_Speed">
+                            <option value="1">&lt; 50</option>
+                            <option value="2" selected>50-100</option>
+                            <option value="3">&gt; 100</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>EN Temp <span class="desc"></span></label>
+                        <select id="EN_Temp_Low">
+                            <option value="0" selected>&ge; 20&deg;C</option>
+                            <option value="1">&lt; 20&deg;C</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <span class="section-tag">Medications</span>
+                <div class="form-group">
+                    <label>Probiotics <span class="desc">(concurrent use)</span></label>
+                    <div class="toggle-group">
+                        <div class="toggle-btn" data-value="0" data-target="Probiotic_Use">No</div>
+                        <div class="toggle-btn active" data-value="1" data-target="Probiotic_Use">Yes</div>
+                    </div>
+                    <input type="hidden" id="Probiotic_Use" value="1">
+                </div>
+                
+                <button class="btn-predict" onclick="predictRisk()">Calculate ENAD Risk</button>
+                <button class="clear-btn" onclick="clearForm()">Reset</button>
+            </div>
+            
+            <!-- Right Panel: Results -->
+            <div class="card">
+                <h2>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3182ce" stroke-width="2">
+                        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    Risk Assessment Result
+                </h2>
+                
+                <div id="resultSection" class="result-section">
+                    <div id="riskDisplay" class="risk-display">
+                        <div class="risk-label" id="riskLabel">--</div>
+                        <div class="risk-value" id="riskValue">--</div>
+                        <div style="font-size: 0.95em; opacity: 0.85;" id="riskDesc">--</div>
+                    </div>
+                    
+                    <div class="gauge-container">
+                        <div class="gauge-marker" id="gaugeMarker" style="left: 0%;"></div>
+                    </div>
+                    <div class="gauge-labels">
+                        <span>0%</span>
+                        <span>Low Risk</span>
+                        <span>Medium Risk</span>
+                        <span>High Risk</span>
+                        <span>100%</span>
+                    </div>
+                    
+                    <div class="intervention-box" id="interventionBox">
+                        <h3 id="interventionTitle">Personalized Interventions</h3>
+                        <ul id="interventionList"></ul>
+                    </div>
+                </div>
+                
+                <div id="placeholderText" style="text-align: center; padding: 60px 20px; color: #a0aec0;">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cbd5e0" stroke-width="1.5" style="margin-bottom: 15px;">
+                        <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <p style="font-size: 1.1em;">Enter clinical parameters and click "Calculate ENAD Risk" to see the prediction result.</p>
+                </div>
+                
+                <!-- SHAP Contribution Chart -->
+                <div id="shapSection" style="display: none; margin-top: 25px;">
+                    <h3 style="color: #1a365d; font-size: 1.1em; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0;">
+                        Feature Contribution (SHAP Values)
+                    </h3>
+                    <div class="shap-chart" id="shapChart"></div>
+                </div>
+                
+                <div class="reference-info">
+                    <h4>Reference Information</h4>
+                    <p>This prediction model was developed and validated based on 1,300 elderly critically ill patients (age &ge;65 years) receiving enteral nutrition. The optimal LASSO regression model achieved an AUC of 0.722 (95% CI: 0.643-0.799) on the independent test set. Risk thresholds: Low &lt;30%, Medium 30-70%, High &gt;70%.</p>
+                    <p style="margin-top: 6px; font-size: 0.8em; color: #975a16;"><strong>Disclaimer:</strong> This tool is for clinical decision support only and should not replace professional medical judgment.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Based on: "Machine Learning-Based Early Risk Prediction Model for Enteral Nutrition-Associated Diarrhea in Elderly Critically Ill Patients"</p>
+            <p style="margin-top: 5px;">Guangzhou Municipal Health Commission Research Project | 2027</p>
+        </div>
+    </div>
+
+    <script>
+
+        // ==================== Model Parameters ====================
+        const MODEL = {
+            intercept: -0.189077,
+            features: ['Albumin', 'APACHE_II', 'ABX_Days', 'Age', 'MV_Time', 'ICU_LOS', 'EN_Temp_Low', 'EN_Speed', 'Probiotic_Use'],
+            means: [0.0023, 0.0235, 0.0170, 0.0180, -0.0208, 0.0082, -0.0007, -0.0151, -0.0035],
+            stds: [1.0220, 0.9977, 1.0109, 0.9991, 0.9710, 1.0133, 1.0002, 0.9944, 0.9988],
+            coefficients: [-0.4961, 0.3311, 0.3257, 0.3316, 0.2940, 0.2596, 0.1946, 0.2254, -0.2342]
+        };
+
+        // Toggle button handling
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const target = this.dataset.target;
+                document.querySelectorAll(`.toggle-btn[data-target="${target}"]`).forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById(target).value = this.dataset.value;
+            });
+        });
+
+        function getInputValues() {
+            const values = {};
+            MODEL.features.forEach(feat => {
+                const el = document.getElementById(feat);
+                values[feat] = parseFloat(el.value);
+            });
+            return values;
+        }
+
+        function standardize(value, mean, std) {
+            return (value - mean) / std;
+        }
+
+        function sigmoid(x) {
+            return 1 / (1 + Math.exp(-x));
+        }
+
+        function predictRisk() {
+            const values = getInputValues();
+            
+            // Calculate standardized features and SHAP values
+            const shapValues = {};
+            let logit = MODEL.intercept;
+            
+            MODEL.features.forEach((feat, i) => {
+                const z = standardize(values[feat], MODEL.means[i], MODEL.stds[i]);
+                const shapVal = z * MODEL.coefficients[i];
+                shapValues[feat] = shapVal;
+                logit += shapVal;
+            });
+            
+            const probability = sigmoid(logit);
+            displayResult(probability, shapValues, values);
+        }
+
+        function displayResult(probability, shapValues, rawValues) {
+            const resultSection = document.getElementById('resultSection');
+            const placeholderText = document.getElementById('placeholderText');
+            const shapSection = document.getElementById('shapSection');
+            
+            resultSection.classList.add('active');
+            placeholderText.style.display = 'none';
+            shapSection.style.display = 'block';
+            
+            const pct = (probability * 100).toFixed(1);
+            
+            // Risk display
+            const riskDisplay = document.getElementById('riskDisplay');
+            const riskLabel = document.getElementById('riskLabel');
+            const riskValue = document.getElementById('riskValue');
+            const riskDesc = document.getElementById('riskDesc');
+            
+            riskDisplay.className = 'risk-display';
+            
+            let riskLevel, riskText, interventions;
+            if (probability < 0.30) {
+                riskLevel = 'low';
+                riskText = 'LOW RISK';
+                riskDisplay.classList.add('low');
+                riskDesc.textContent = 'Estimated ENAD probability below 30%';
+                interventions = [
+                    'Standard EN protocol with routine monitoring',
+                    'Monitor stool frequency and consistency daily',
+                    'Ensure adequate albumin level (>35 g/L preferred)',
+                    'Standard EN infusion rate (start 25-50 ml/h, titrate)'
+                ];
+            } else if (probability < 0.70) {
+                riskLevel = 'medium';
+                riskText = 'MODERATE RISK';
+                riskDisplay.classList.add('medium');
+                riskDesc.textContent = 'Estimated ENAD probability 30-70%';
+                interventions = [
+                    'Enhanced EN monitoring (q8h stool assessment)',
+                    'Optimize albumin: consider albumin supplementation if <30 g/L',
+                    'Review antibiotic necessity; shorten duration if possible',
+                    'Reduce EN speed to 25-50 ml/h, slower titration',
+                    'Warm EN formula to 37-40\u00B0C before infusion',
+                    'Consider adding probiotics (evidence-based strains)'
+                ];
+            } else {
+                riskLevel = 'high';
+                riskText = 'HIGH RISK';
+                riskDisplay.classList.add('high');
+                riskDesc.textContent = 'Estimated ENAD probability above 70%';
+                interventions = [
+                    'Intensive EN surveillance (q4h stool assessment)',
+                    'Urgent albumin optimization (target >35 g/L)',
+                    'Antibiotic stewardship: de-escalate or switch narrow-spectrum',
+                    'Consider temporary EN hold or switch to parenteral nutrition',
+                    'Strict EN temperature control: 37-40\u00B0C mandatory',
+                    'Administer probiotics and prebiotics combined',
+                    'Evaluate for Clostridioides difficile infection',
+                    'Implement fecal incontinence management protocol'
+                ];
+            }
+            
+            riskLabel.textContent = riskText;
+            riskValue.textContent = pct + '%';
+            
+            // Gauge marker
+            document.getElementById('gaugeMarker').style.left = pct + '%';
+            
+            // Interventions
+            document.getElementById('interventionTitle').textContent = 
+                riskLevel === 'low' ? 'Standard Interventions' :
+                riskLevel === 'medium' ? 'Enhanced Interventions' : 'Intensive Interventions';
+            
+            const interventionList = document.getElementById('interventionList');
+            interventionList.innerHTML = interventions.map(i => '<li>' + i + '</li>').join('');
+            
+            // SHAP Chart
+            renderShapChart(shapValues);
+        }
+
+        function renderShapChart(shapValues) {
+            const chart = document.getElementById('shapChart');
+            chart.innerHTML = '';
+            
+            // Sort by absolute value
+            const sorted = Object.entries(shapValues)
+                .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+            
+            const maxVal = Math.max(...sorted.map(s => Math.abs(s[1])));
+            const featureLabels = {
+                'Albumin': 'Albumin',
+                'APACHE_II': 'APACHE II',
+                'ABX_Days': 'Antibiotics',
+                'Age': 'Age',
+                'MV_Time': 'MV Time',
+                'ICU_LOS': 'ICU LOS',
+                'EN_Temp_Low': 'EN Temp',
+                'EN_Speed': 'EN Speed',
+                'Probiotic_Use': 'Probiotics'
+            };
+            
+            sorted.forEach(([feat, val]) => {
+                const pct = (Math.abs(val) / maxVal * 100).toFixed(1);
+                const isRisk = val > 0;
+                const bar = document.createElement('div');
+                bar.className = 'shap-bar';
+                bar.innerHTML = `
+                    <div class="shap-label">${featureLabels[feat]}</div>
+                    <div class="shap-track">
+                        <div class="shap-fill ${isRisk ? 'risk' : 'protect'}" style="width: ${pct}%;">
+                            <span class="shap-value">${val > 0 ? '+' : ''}${val.toFixed(3)}</span>
+                        </div>
+                    </div>
+                `;
+                chart.appendChild(bar);
+            });
+        }
+
+        function clearForm() {
+            document.getElementById('Age').value = 76;
+            document.getElementById('APACHE_II').value = 22;
+            document.getElementById('Albumin').value = 32;
+            document.getElementById('ABX_Days').value = 7;
+            document.getElementById('MV_Time').value = 5;
+            document.getElementById('ICU_LOS').value = 8;
+            document.getElementById('EN_Speed').value = 2;
+            document.getElementById('EN_Temp_Low').value = 0;
+            document.getElementById('Probiotic_Use').value = 1;
+            
+            document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.toggle-btn[data-value="1"][data-target="Probiotic_Use"]').classList.add('active');
+            
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('placeholderText').style.display = 'block';
+            document.getElementById('shapSection').style.display = 'none';
+            document.getElementById('gaugeMarker').style.left = '0%';
+        }
+
+        // Predict on load with default values
+        window.addEventListener('load', () => {
+            predictRisk();
+        });
+    </script>
+</body>
+</html>
